@@ -82,7 +82,7 @@ export class ArenaController {
 		}
 
 		const db = this.armory.getCharactersDb(realm.name);
-		const charSet = await this.armory.getDatabaseCharset(realm.name);
+		const charSet = await this.armory.getDatabaseCharset(realm.name, "arena_team", "name");
 
 		const ssp = new DataTablesSsp(req.query, db, "arena_team", "arenaTeamId", [
 			{ name: "name", collation: `${charSet}_general_ci` },

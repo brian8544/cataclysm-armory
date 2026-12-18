@@ -1,73 +1,15 @@
-<!-- SHIELDS -->
-[![Build](https://github.com/r-o-b-o-t-o/azerothcore-armory/actions/workflows/build.yml/badge.svg)](https://github.com/r-o-b-o-t-o/azerothcore-armory/actions/workflows/build.yml)
-[![Stargazers][stars-shield]][stars-url]
-[![Forks][forks-shield]][forks-url]
-[![Issues][issues-shield]][issues-url]
-[![MIT License][license-shield]][license-url]
-
-
-<!-- SUMMARY -->
 <div align="center">
-	<h1 align="center">AzerothCore Armory</h1>
+	<h1 align="center">Cataclysm Armory</h1>
 	<p align="center">
-		A website to view your <a href="https://github.com/azerothcore/azerothcore-wotlk">AzerothCore</a> server's characters
-		<br />
-		<a href="https://github.com/r-o-b-o-t-o/azerothcore-armory/issues/new?assignees=&labels=bug&template=bug_report.yml">Report a Bug</a>
-		·
-		<a href="https://github.com/r-o-b-o-t-o/azerothcore-armory/issues/new?assignees=&labels=enhancement&template=feature_request.yml">Suggest a Feature</a>
-		·
-		<a href="https://github.com/r-o-b-o-t-o/azerothcore-armory/issues/new?labels=question&template=question.yml">Ask a Question</a>
-		·
-		<a href="https://www.chromiecraft.com/armory">Demo</a>
+		A website to view the characters, guilds and arena teams of your <b>4.3.4 (build 15595)</b> TrinityCore-based server,
+		such as SerenityCore.
 	</p>
 </div>
 
-
-<!-- TABLE OF CONTENTS -->
-<details>
-	<summary>Table of Contents</summary>
-
-<ol>
-	<li>
-		<a href="#about">About</a>
-		<ul>
-			<li><a href="#built-with">Built With</a></li>
-		</ul>
-	</li>
-	<li>
-		<a href="#getting-started">Getting Started</a>
-		<ul>
-			<li><a href="#prerequisites">Prerequisites</a></li>
-			<li><a href="#installation">Installation</a></li>
-			<li><a href="#configuration-reference">Configuration Reference</a></li>
-		</ul>
-	</li>
-	<li>
-		<a href="#usage">Usage</a>
-		<ul>
-			<li><a href="#with-docker">With Docker</a></li>
-			<li><a href="#with-an-iframe">With an iframe</a></li>
-			<li><a href="#demo">Demo</a></li>
-		</ul>
-	</li>
-	<li><a href="#features">Features</a></li>
-	<li><a href="#contributing">Contributing</a></li>
-	<li><a href="#show-your-support">Show your Support</a></li>
-	<li><a href="#license">License</a></li>
-	<li><a href="#contact">Contact</a></li>
-</ol>
-</details>
-
-
-<!-- ABOUT -->
-## About
-
-AzerothCore-Armory is a website that enables you to view your [AzerothCore][github-ac] server's characters and guilds.  
-At the time I started working on this project (end of 2021), there were virtually no modern and public/open-source armory projects.  
-I also noticed that such a tool was frequently requested in the AzerothCore Discord server, so I decided to make one. Hope you like it!
+This is a port of [AzerothCore Armory](https://github.com/r-o-b-o-t-o/azerothcore-armory) by [r-o-b-o-t-o](https://github.com/r-o-b-o-t-o) to Cataclysm.
 
 <details>
-	<summary>View screenshots</summary>
+	<summary>View screenshots (from the original project)</summary>
 
 ![Main page](readme/img/index.png)
 ![Character page](readme/img/cayla.png)
@@ -76,75 +18,84 @@ I also noticed that such a tool was frequently requested in the AzerothCore Disc
 ![Guild page](readme/img/guild.png)
 </details>
 
+## What changed compared to AzerothCore Armory
 
-### Built With
+* Reads the 4.3.4 TrinityCore database schema (`account_access.AccountID`/`SecurityLevel`, `characters.characterFlags`, `character_talent.talentGroup`, 9 glyph slots, ...).
+* Client data (achievements, talents, glyphs, items, spells, enchantments) comes from the 4.3.4 DBC/DB2 files, see [Game data](#game-data).
+* Goblins and Worgen are supported.
+* Talent trees are shown in their in-game order and each specialization is labelled with its primary talent tree.
+* Gems, enchantments, reforges and random suffixes are read from their enchantment slots and passed to the tooltips.
+* Transmogrification is the native 4.3.4 one (stored in the item's enchantment slot 9), no module required.
+* The 3D model viewer is Wowhead's Cataclysm viewer: character customizations map 1:1 to the database values, and items use the Cataclysm display ids.
 
-* [Node.js](https://nodejs.org/)
-* [TypeScript](https://www.typescriptlang.org/)
-* [Express JS](https://expressjs.com/)
-* [Handlebars](https://handlebarsjs.com/)
-* [JQuery](https://jquery.com/)
-* [DataTables](https://datatables.net/)
-* [Bulma](https://bulma.io/)
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- GETTING STARTED -->
 ## Getting Started
 
 ### Prerequisites
 
-* [Node.js](https://nodejs.org/en/download/)
-* An [AzerothCore][github-ac]-based server database
+* [Node.js](https://nodejs.org/en/download/) 16 or newer
+* A 4.3.4 TrinityCore-based server database (auth, characters and world)
+* An [AoWoW](https://github.com/Sarjuuk/aowow) instance for icons, links and tooltips (`aowowUrl`). It should know about Cataclysm items and spells, otherwise Cataclysm content will show without icons and tooltips.
 * *(Optional)* [Docker](https://www.docker.com/get-started)
 
 ### Installation
 
-1. Clone the repository:  
-	* With HTTPS:
-		```sh
-		git clone https://github.com/r-o-b-o-t-o/azerothcore-armory.git
-		```
-		**OR**
-	* With SSH:
-		```sh
-		git clone git@github.com:r-o-b-o-t-o/azerothcore-armory.git
-		```
-2. Install the dependencies:
+1. Clone the repository:
 	```sh
-	cd azerothcore-armory/
-	npm install
+	git clone https://github.com/brian8544/azerothcore-armory.git Cataclysm-Armory
 	```
-3. Configure the application: copy `config.default.json` to `config.json` or `.env.example` to `.env` and edit the resulting file.  
+2. Install the dependencies and build:
+	```sh
+	cd Cataclysm-Armory/
+	npm install
+	npm run build
+	```
+3. Configure the application: copy `config.default.json` to `config.json` or `.env.example` to `.env` and edit the resulting file.
 	See the [Configuration Reference](#configuration-reference) below for a description of all values.
-4. Download the model viewer's data from the [Releases](https://github.com/r-o-b-o-t-o/azerothcore-armory/releases) page and extract it to the `data/` directory.
+
+### Game data
+
+The `data/` directory already contains everything the armory needs, generated from a 4.3.4.15595 client:
+
+| File                                    | Source                                                                                  |
+|-----------------------------------------|-----------------------------------------------------------------------------------------|
+| `*_4.3.4_15595.csv`                     | The server's `dbc` directory, converted with `npm run dbc2csv -- <dbc directory>`       |
+| `ItemModelDisplay_4.3.4_15595.csv`      | Display id of every equippable item for the 3D viewer, built with `npm run buildappearances` |
+| `Mount_*.csv`, `MountXDisplay_*.csv`    | Retail data, used to find the creature displayed for each mount spell                   |
+| `ItemAppearance_*.csv`, `ItemModifiedAppearance_*.csv` | Retail data, only used by `npm run buildappearances`                     |
+
+If your server uses modified client data, regenerate the files:
+```sh
+npm run build
+npm run dbc2csv -- /path/to/server/data/dbc
+npm run buildappearances
+```
+
+The character customization files of the 3D viewer are downloaded to `data/meta/charactercustomization/` the first time the armory starts.
 
 ### Configuration Reference
 
 <details>
 	<summary>Main configuration</summary>
 
-| config.json                    | .env                                               | Type                          | Default value                              | Description                                                                                                                                                                                            |
-|--------------------------------|----------------------------------------------------|-------------------------------|--------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `aowowUrl`                     | `ACORE_ARMORY_AOWOW_URL`                           | String                        | `"https://wowgaming.altervista.org/aowow"` | The URL of the AoWoW database to use for tooltips and links                                                                                                                                            |
-| `websiteUrl`                   | `ACORE_ARMORY_WEBSITE_URL`                         | String                        | `"https://mywebsite.com"`                  | Your website's URL. Used to redirect to the homepage on error pages                                                                                                                                    |
-| `websiteName`                  | `ACORE_ARMORY_WEBSITE_NAME`                        | String                        | `"My Website"`                             | Your website's name. Displayed in the redirect button on error pages                                                                                                                                   |
-| `websiteRoot`                  | `ACORE_ARMORY_WEBSITE_ROOT`                        | String                        | `""`                                       | The root of your armory's URL. If your armory is hosted on, for example,   `http://mywebsite.com/azerothcore-armory`, the `websiteRoot` value should be   `"/azerothcore-armory"`                      |
-| `iframeMode`                   | `ACORE_ARMORY_IFRAME_MODE__`...                    | Object                        |                                            | Settings for the iframe mode                                                                                                                                                                           |
-| `iframeMode.enabled`           | `ACORE_ARMORY_IFRAME_MODE__ENABLED`                | Boolean                       | `false`                                    | Set to `true` if you want to embed the armory in an iframe                                                                                                                                             |
-| `iframeMode.url`               | `ACORE_ARMORY_IFRAME_MODE__URL`                    | String                        | `"https://mywebsite.com/armory"`           | Set this to the URL of the page that hosts the `iframe`                                                                                                                                                |
-| `loadDbcs`                     | `ACORE_ARMORY_LOAD_DBCS`                           | Boolean                       | `true`                                     | Loads the DBC data from the `data` directory into memory when starting   up. It is highly recommended to set this to `true`. Only use `false` to keep   memory usage low, on a test server for example |
-| `hideGameMasters`              | `ACORE_ARMORY_HIDE_GAME_MASTERS`                   | Boolean                       | `true`                                     | Hides Game Master characters if set to `true`. They will not be found in   the search page, and their character pages will show a 404 error                                                            |
-| `transmogModule`               | `ACORE_ARMORY_TRANSMOG_MODULE`                     | Boolean                       | `false`                                    | Set this to `true` if your server uses the [transmogrification   module](https://github.com/azerothcore/mod-transmog) and you want to display   the transmogrified items on the 3D model               |
-| `useZamCdn`                    | `ACORE_ARMORY_USE_ZAM_CDN`                         | Boolean                       | `false`                                    | Set this to `true` to use the ZAM network CDN for the 3D model viewer   instead of the assets in your local `data` folder                                                                              |
-| `realms`                       | `ACORE_ARMORY_REALMS__`...                         | Array of objects              |                                            | An array of realm configurations                                                                                                                                                                       |
-| `realms[0].name`               | `ACORE_ARMORY_REALMS__0__NAME`                     | String                        | `"AzerothCore"`                            | The name of the realm. Will be used in the URLs, shown on the character   pages and in the search page if you have multiple realms                                                                     |
-| `realms[0].realmId`            | `ACORE_ARMORY_REALMS__0__REALM_ID`                 | Number                        | `1`                                        | The realm's ID, this must match the `id` column of the `realmlist` table   in the auth database                                                                                                        |
-| `realms[0].authDatabase`       | `ACORE_ARMORY_REALMS__0__AUTH_DATABASE`            | String                        | `"acore_auth"`                             | The name of the auth database                                                                                                                                                                          |
-| `realms[0].charactersDatabase` | `ACORE_ARMORY_REALMS__0__CHARACTERS_DATABASE__`... | Database configuration object |                                            | Configuration for the characters database. See "Database   configuration" below                                                                                                                        |
-| `worldDatabase`                | `ACORE_ARMORY_WORLD_DATABASE__`...                 | Database configuration object |                                            | Configuration for the world database. This is shared between all realms   at the moment. See "Database configuration" below                                                                            |
-| `dbQueryTimeout`               | `ACORE_ARMORY_DB_QUERY_TIMEOUT`                    | Number                        | `10000`                                    | The maximum duration in milliseconds of a database query before it times   out                                                                                                                         |
+| config.json                    | .env                                              | Type                          | Default value                              | Description |
+|--------------------------------|---------------------------------------------------|-------------------------------|--------------------------------------------|-------------|
+| `aowowUrl`                     | `CATA_ARMORY_AOWOW_URL`                           | String                        | `"https://wowgaming.altervista.org/aowow"` | The URL of the AoWoW database to use for icons, tooltips and links |
+| `websiteUrl`                   | `CATA_ARMORY_WEBSITE_URL`                         | String                        | `"https://mywebsite.com"`                  | Your website's URL. Used to redirect to the homepage on error pages |
+| `websiteName`                  | `CATA_ARMORY_WEBSITE_NAME`                        | String                        | `"My Website"`                             | Your website's name. Displayed in the redirect button on error pages |
+| `websiteRoot`                  | `CATA_ARMORY_WEBSITE_ROOT`                        | String                        | `""`                                       | The root of your armory's URL. If your armory is hosted on, for example, `http://mywebsite.com/armory`, the `websiteRoot` value should be `"/armory"` |
+| `iframeMode`                   | `CATA_ARMORY_IFRAME_MODE__`...                    | Object                        |                                            | Settings for the iframe mode |
+| `iframeMode.enabled`           | `CATA_ARMORY_IFRAME_MODE__ENABLED`                | Boolean                       | `false`                                    | Set to `true` if you want to embed the armory in an iframe |
+| `iframeMode.url`               | `CATA_ARMORY_IFRAME_MODE__URL`                    | String                        | `"https://mywebsite.com/armory"`           | Set this to the URL of the page that hosts the `iframe` |
+| `loadDbcs`                     | `CATA_ARMORY_LOAD_DBCS`                           | Boolean                       | `true`                                     | Loads the data files from the `data` directory into memory when starting up. It is highly recommended to set this to `true`. Only use `false` to keep memory usage low, on a test server for example |
+| `hideGameMasters`              | `CATA_ARMORY_HIDE_GAME_MASTERS`                   | Boolean                       | `true`                                     | Hides characters of accounts with a security level above 0 in `account_access` |
+| `useZamCdn`                    | `CATA_ARMORY_USE_ZAM_CDN`                         | Boolean                       | `true`                                     | Loads the 3D model viewer's assets from Wowhead's CDN. Set to `false` to serve them from your `data` directory instead, after downloading them with `npm run fetchdata` (several GB) |
+| `realms`                       | `CATA_ARMORY_REALMS__`...                         | Array of objects              |                                            | An array of realm configurations |
+| `realms[0].name`               | `CATA_ARMORY_REALMS__0__NAME`                     | String                        | `"Cataclysm"`                              | The name of the realm. Will be used in the URLs, shown on the character pages and in the search page if you have multiple realms |
+| `realms[0].realmId`            | `CATA_ARMORY_REALMS__0__REALM_ID`                 | Number                        | `1`                                        | The realm's ID, this must match the `id` column of the `realmlist` table in the auth database |
+| `realms[0].authDatabase`       | `CATA_ARMORY_REALMS__0__AUTH_DATABASE`            | String                        | `"auth"`                                   | The name of the auth database. It must be on the same MySQL server as the characters database |
+| `realms[0].charactersDatabase` | `CATA_ARMORY_REALMS__0__CHARACTERS_DATABASE__`... | Database configuration object |                                            | Configuration for the characters database. See "Database configuration" below |
+| `worldDatabase`                | `CATA_ARMORY_WORLD_DATABASE__`...                 | Database configuration object |                                            | Configuration for the world database. This is shared between all realms at the moment. See "Database configuration" below |
+| `dbQueryTimeout`               | `CATA_ARMORY_DB_QUERY_TIMEOUT`                    | Number                        | `10000`                                    | The maximum duration in milliseconds of a database query before it times out |
 </details>
 
 <details>
@@ -154,15 +105,11 @@ I also noticed that such a tool was frequently requested in the AzerothCore Disc
 |-------------|---------------|--------|---------------|------------------------------------------------|
 | `host`      | ...`HOST`     | String | `"localhost"` | The hostname or IP address of the MySQL server |
 | `port`      | ...`PORT`     | Number | `3306`        | The port that the MySQL server runs on         |
-| `user`      | ...`USER`     | String | `acore`       | The MySQL user used to connect to the database |
-| `password`  | ...`PASSWORD` | String | `acore`       | The password for the specified MySQL user      |
+| `user`      | ...`USER`     | String | `trinity`     | The MySQL user used to connect to the database |
+| `password`  | ...`PASSWORD` | String | `trinity`     | The password for the specified MySQL user      |
 | `database`  | ...`DATABASE` | String |               | The name of the MySQL database                 |
 </details>
 
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- USAGE -->
 ## Usage
 
 Build the application:
@@ -178,13 +125,16 @@ Open a web browser and navigate to http://localhost:48733
 Other useful npm scripts:
 * `npm run clean`: cleans the build directory
 * `npm run watch`: watches for changes and rebuilds automatically, useful for development
+* `npm run dbc2csv -- <dbc directory>`: regenerates the client data CSV files
+* `npm run buildappearances`: regenerates the item display ids used by the 3D viewer
+* `npm run fetchdata`: downloads the 3D model viewer's assets to `data/`, to use with `useZamCdn: false`
 * `npm run cleardata`: clears the data downloaded for the 3D model viewer
 
 ### With Docker
 
 You can also use [Docker](https://www.docker.com/), simply use `docker-compose`:
 ```sh
-cd azerothcore-armory/
+cd Cataclysm-Armory/
 docker-compose up -d
 ```
 *Note: the Docker version supports only the `.env` file for configuration, not `config.json`*
@@ -240,21 +190,13 @@ Make sure you replace the URL `http://localhost:48733` with your Armory's URL (t
 </details>
 
 
-### Demo
-
-This repository is used in production over at [ChromieCraft](https://www.chromiecraft.com/armory), check it out there!
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- FEATURES -->
 ## Features
 
 - [X] Characters list / search page
 - [X] Character page
 	- [X] Online/offline status
-	- [X] Equipment with tooltips
-	- [X] 3D model, including mounts and [transmogrifications](https://github.com/azerothcore/mod-transmog)
+	- [X] Equipment with tooltips (gems, enchantments, reforges, random suffixes)
+	- [X] 3D model, including mounts and transmogrifications
 	- [X] Talent trees, including glyphs and dual spec support
 	- [X] Achievements
 	- [X] PvP statistics, including arena teams
@@ -264,63 +206,12 @@ This repository is used in production over at [ChromieCraft](https://www.chromie
 - [X] Guild page
 	- [X] Guild emblem
 	- [X] Members list
-	- [ ] PvE statistics
+	- [ ] Guild level, perks and achievements
 - [X] Multiple realms support
-- [ ] PvE ladder
-- [ ] PvP ladder
 - [X] Arena ladder
-- [ ] Achievements ladder
+- [ ] Rated battleground ladder
 
-See the [open issues](https://github.com/r-o-b-o-t-o/azerothcore-armory/issues) for a list of suggested features and known issues.
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- CONTRIBUTING -->
-## Contributing
-
-Any and all contributions are **greatly appreciated**.
-
-If you have a suggestion that would make this project better, feel free to fork the repository and create a Pull Request. You can also open a [Feature Request][feature-request].
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- SUPPORT -->
-## Show your Support
-
-⭐️ Give the project a star if you like it!
-
-<a href="https://ko-fi.com/roboto" target="_blank"><img height="35" style="border:0px; height:46px;" src="https://cdn.ko-fi.com/cdn/kofi5.png?v=3" border="0" alt="Buy Me a Coffee at ko-fi.com" />
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- LICENSE -->
 ## License
 
-Distributed under the MIT License. See the [`LICENSE`][license-url] file for more information.
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- CONTACT -->
-## Contact
-
-<img src="https://img.shields.io/badge/Discord-5865F2?style=flat&logo=discord&logoColor=white"/> Feel free to get in touch with me on Discord: `roboto_`
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-
-<!-- MARKDOWN LINKS -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-[github-ac]: https://github.com/azerothcore/azerothcore-wotlk
-[stars-shield]: https://img.shields.io/github/stars/r-o-b-o-t-o/azerothcore-armory.svg?style=flat
-[stars-url]: https://github.com/r-o-b-o-t-o/azerothcore-armory/stargazers
-[forks-shield]: https://img.shields.io/github/forks/r-o-b-o-t-o/azerothcore-armory.svg?style=flat
-[forks-url]: https://github.com/r-o-b-o-t-o/azerothcore-armory/network/members
-[issues-shield]: https://img.shields.io/github/issues/r-o-b-o-t-o/azerothcore-armory.svg?style=flat
-[issues-url]: https://github.com/r-o-b-o-t-o/azerothcore-armory/issues
-[license-shield]: https://img.shields.io/github/license/r-o-b-o-t-o/azerothcore-armory.svg?style=flat
-[license-url]: https://github.com/r-o-b-o-t-o/azerothcore-armory/blob/master/LICENSE
-[feature-request]: https://github.com/r-o-b-o-t-o/azerothcore-armory/issues/new?assignees=&labels=enhancement&template=feature_request.yml
+Distributed under the MIT License. See the [`LICENSE`](LICENSE) file for more information.
+Based on [AzerothCore Armory](https://github.com/r-o-b-o-t-o/azerothcore-armory), Copyright (c) r-o-b-o-t-o.

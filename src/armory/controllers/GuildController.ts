@@ -85,12 +85,12 @@ export class GuildController {
 				table1: "characters",
 				column1: "account",
 				table2: "account_access",
-				column2: "id",
+				column2: "AccountID",
 				database2: realm.authDatabase,
 				kind: "LEFT",
-				where: `AND \`account_access\`.\`RealmID\` IN (-1, ${realm.realmId}) AND \`account_access\`.\`gmlevel\` > 0`,
+				where: `AND \`account_access\`.\`RealmID\` IN (-1, ${realm.realmId}) AND \`account_access\`.\`SecurityLevel\` > 0`,
 			});
-			ssp = ssp.where("`account_access`.`id` IS NULL");
+			ssp = ssp.where("`account_access`.`AccountID` IS NULL");
 		}
 
 		const result = await ssp.where("`guildid` = ?", guildId).where("`deleteInfos_Account` IS NULL").run(this.armory.config.dbQueryTimeout);
@@ -174,7 +174,7 @@ export class GuildController {
 		const [rows] = await db.query({
 			sql: `
 				SELECT guildid
-				FROM guild WHERE guildid
+				FROM guild WHERE guildid = ?
 			`,
 			values: [id],
 			timeout: this.armory.config.dbQueryTimeout,

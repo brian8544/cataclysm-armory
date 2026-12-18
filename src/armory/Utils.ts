@@ -21,8 +21,10 @@ export class Utils {
 		6: "tauren",
 		7: "gnome",
 		8: "troll",
+		9: "goblin",
 		10: "bloodelf",
 		11: "draenei",
+		22: "worgen",
 	};
 	public static classNames = {
 		1: "warrior",
@@ -38,7 +40,7 @@ export class Utils {
 	};
 
 	public static getFactionFromRaceId(race: number): EFaction {
-		return [1, 3, 4, 7, 11].includes(race) ? EFaction.Alliance : EFaction.Horde;
+		return [1, 3, 4, 7, 11, 22].includes(race) ? EFaction.Alliance : EFaction.Horde;
 	}
 
 	public static makeEmblemObject(

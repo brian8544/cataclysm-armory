@@ -1,7 +1,7 @@
 {
-	"name": "azerothcore-armory",
+	"name": "cataclysm-armory",
 	"version": "1.1.1",
-	"description": "",
+	"description": "Armory website for 4.3.4 (Cataclysm) TrinityCore-based servers",
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
 		"clean": "rimraf build/",
@@ -11,10 +11,12 @@
 		"lint": "eslint src/",
 		"prettier": "prettier . -w",
 		"fetchdata": "node build/tools/fetchdata.js",
-		"cleardata": "rimraf data/bone data/meta data/mo3 data/textures"
+		"dbc2csv": "node build/tools/dbc2csv.js",
+		"buildappearances": "node build/tools/buildappearances.js",
+		"cleardata": "rimraf data/bone data/meta/armor data/meta/item data/meta/npc data/meta/character data/mo3 data/textures"
 	},
 	"author": "https://github.com/r-o-b-o-t-o",
-	"homepage": "https://github.com/r-o-b-o-t-o/azerothcore-armory",
+	"homepage": "https://github.com/brian8544/azerothcore-armory",
 	"license": "MIT",
 	"devDependencies": {
 		"@types/cli-progress": "^3.11.0",

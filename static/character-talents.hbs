@@ -170,6 +170,11 @@
 			for (let spec = 0; spec < 2; ++spec) {
 				const $spec = $(`#talents-spec-${spec}`);
 
+				const primaryTree = talentsData.trees.find((tree) => tree.id === talentsData.primaryTrees[spec]);
+				if (primaryTree !== undefined) {
+					$(`#link-spec-${spec}`).append(` (${primaryTree.name})`);
+				}
+
 				let nbLearned = 0;
 				for (const tree of talentsData.trees) {
 					const learned = {};

@@ -31,11 +31,13 @@ export interface IItemDbc {
 	subclassId: number;
 	displayInfoId: number;
 	inventoryType: number;
+	sheatheType: number;
 }
 
-export interface IItemRetailDbc {
-	id: number;
+export interface IItemModelDisplay {
+	itemId: number;
 	inventoryType: number;
+	displayId: number;
 }
 
 export interface IItemAppearanceDbc {
@@ -100,6 +102,7 @@ export interface ITalentTab {
 	nameLang0: string;
 	spellIconId: number;
 	classMask: number;
+	orderIndex: number;
 }
 
 interface IAsyncGeneratorWithArrayMethods<T> {
@@ -302,33 +305,36 @@ class DbcReader<T> {
 }
 
 const dir = path.join(process.cwd(), "data");
+const client = "4.3.4_15595";
+const retail = "9.2.0_41462";
 export const DbcFiles = {
-	achievement: path.join(dir, "Achievement_3.3.5_12340.csv"),
-	achievementCategory: path.join(dir, "AchievementCategory_3.3.5_12340.csv"),
-	glyphProperties: path.join(dir, "GlyphProperties_3.3.5_12340.csv"),
-	item: path.join(dir, "Item_3.3.5_12340.csv"),
-	itemRetail: path.join(dir, "Item_9.2.0_41462.csv"),
-	itemAppearance: path.join(dir, "ItemAppearance_9.2.0_41462.csv"),
-	itemModifiedAppearance: path.join(dir, "ItemModifiedAppearance_9.2.0_41462.csv"),
-	itemDisplayInfo: path.join(dir, "ItemDisplayInfo_3.3.5_12340.csv"),
-	mount: path.join(dir, "Mount_9.2.0_41462.csv"),
-	mountDisplay: path.join(dir, "MountXDisplay_9.2.0_41462.csv"),
-	spell: path.join(dir, "Spell_3.3.5_12340.csv"),
-	spellItemEnchantment: path.join(dir, "SpellItemEnchantment_3.3.5_12340.csv"),
-	spellIcon: path.join(dir, "SpellIcon_3.3.5_12340.csv"),
-	talent: path.join(dir, "Talent_3.3.5_12340.csv"),
-	talentTab: path.join(dir, "TalentTab_3.3.5_12340.csv"),
+	achievement: path.join(dir, `Achievement_${client}.csv`),
+	achievementCategory: path.join(dir, `AchievementCategory_${client}.csv`),
+	glyphProperties: path.join(dir, `GlyphProperties_${client}.csv`),
+	item: path.join(dir, `Item_${client}.csv`),
+	itemDisplayInfo: path.join(dir, `ItemDisplayInfo_${client}.csv`),
+	itemModelDisplay: path.join(dir, `ItemModelDisplay_${client}.csv`),
+	spell: path.join(dir, `Spell_${client}.csv`),
+	spellItemEnchantment: path.join(dir, `SpellItemEnchantment_${client}.csv`),
+	spellIcon: path.join(dir, `SpellIcon_${client}.csv`),
+	talent: path.join(dir, `Talent_${client}.csv`),
+	talentTab: path.join(dir, `TalentTab_${client}.csv`),
+	// Retail tables, used to map mounts to creature displays and as a fallback source of item display ids for the model viewer
+	itemAppearance: path.join(dir, `ItemAppearance_${retail}.csv`),
+	itemModifiedAppearance: path.join(dir, `ItemModifiedAppearance_${retail}.csv`),
+	mount: path.join(dir, `Mount_${retail}.csv`),
+	mountDisplay: path.join(dir, `MountXDisplay_${retail}.csv`),
 };
 
 const dbcFields = {
 	achievement: ["id", "faction", "titleLang0", "descriptionLang0", "category", "points", "flags", "iconId"],
 	achievementCategory: ["id", "parent", "nameLang0"],
 	glyphProperties: ["id", "spellId"],
-	item: ["id", "classId", "subclassId", "displayInfoId", "inventoryType"],
-	itemRetail: ["id", "inventoryType"],
+	item: ["id", "classId", "subclassId", "displayInfoId", "inventoryType", "sheatheType"],
+	itemDisplayInfo: ["id", "inventoryIcon0"],
+	itemModelDisplay: ["itemId", "inventoryType", "displayId"],
 	itemAppearance: ["id", "itemDisplayInfoId"],
 	itemModifiedAppearance: ["id", "itemId", "itemAppearanceId"],
-	itemDisplayInfo: ["id", "inventoryIcon0"],
 	mount: ["id", "sourceSpellId"],
 	mountDisplay: ["id", "creatureDisplayInfoId", "mountId"],
 	spell: ["id", "mechanic", "spellIconId"],
@@ -347,7 +353,7 @@ const dbcFields = {
 		"prereqTalent0",
 		"prereqRank0",
 	],
-	talentTab: ["id", "nameLang0", "spellIconId", "classMask"],
+	talentTab: ["id", "nameLang0", "spellIconId", "classMask", "orderIndex"],
 };
 
 export class DbcManager {
@@ -355,10 +361,8 @@ export class DbcManager {
 	private _achievementCategory: IAchievementCategory[];
 	private _glyphProperties: IGlyphProperties[];
 	private _item: IItemDbc[];
-	private _itemRetail: IItemRetailDbc[];
-	private _itemAppearance: IItemAppearanceDbc[];
-	private _itemModifiedAppearance: IItemModifiedAppearanceDbc[];
 	private _itemDisplayInfo: IItemDisplayInfoDbc[];
+	private _itemModelDisplay: IItemModelDisplay[];
 	private _mount: IMountDbc[];
 	private _mountDisplay: IMountXDisplayDbc[];
 	private _spell: ISpellDbc[];
@@ -375,13 +379,8 @@ export class DbcManager {
 		).toArray();
 		this._glyphProperties = await this.read<IGlyphProperties>(DbcFiles.glyphProperties, dbcFields.glyphProperties).toArray();
 		this._item = await this.read<IItemDbc>(DbcFiles.item, dbcFields.item).toArray();
-		this._itemRetail = await this.read<IItemRetailDbc>(DbcFiles.itemRetail, dbcFields.itemRetail).toArray();
-		this._itemAppearance = await this.read<IItemAppearanceDbc>(DbcFiles.itemAppearance, dbcFields.itemAppearance).toArray();
-		this._itemModifiedAppearance = await this.read<IItemModifiedAppearanceDbc>(
-			DbcFiles.itemModifiedAppearance,
-			dbcFields.itemModifiedAppearance,
-		).toArray();
 		this._itemDisplayInfo = await this.read<IItemDisplayInfoDbc>(DbcFiles.itemDisplayInfo, dbcFields.itemDisplayInfo).toArray();
+		this._itemModelDisplay = await this.read<IItemModelDisplay>(DbcFiles.itemModelDisplay, dbcFields.itemModelDisplay).toArray();
 		this._mount = await this.read<IMountDbc>(DbcFiles.mount, dbcFields.mount).toArray();
 		this._mountDisplay = await this.read<IMountXDisplayDbc>(DbcFiles.mountDisplay, dbcFields.mountDisplay).toArray();
 		this._spell = await this.read<ISpellDbc>(DbcFiles.spell, dbcFields.spell).toArray();
@@ -410,20 +409,21 @@ export class DbcManager {
 		return this.getLoadedDataOrRead(DbcFiles.item, this._item, dbcFields.item);
 	}
 
-	public itemRetail() {
-		return this.getLoadedDataOrRead(DbcFiles.itemRetail, this._itemRetail, dbcFields.itemRetail);
+	public itemDisplayInfo() {
+		return this.getLoadedDataOrRead(DbcFiles.itemDisplayInfo, this._itemDisplayInfo, dbcFields.itemDisplayInfo);
 	}
 
+	public itemModelDisplay() {
+		return this.getLoadedDataOrRead(DbcFiles.itemModelDisplay, this._itemModelDisplay, dbcFields.itemModelDisplay);
+	}
+
+	// Retail tables: never kept in memory, only read on demand by the tools
 	public itemAppearance() {
-		return this.getLoadedDataOrRead(DbcFiles.itemAppearance, this._itemAppearance, dbcFields.itemAppearance);
+		return this.read<IItemAppearanceDbc>(DbcFiles.itemAppearance, dbcFields.itemAppearance);
 	}
 
 	public itemModifiedAppearance() {
-		return this.getLoadedDataOrRead(DbcFiles.itemModifiedAppearance, this._itemModifiedAppearance, dbcFields.itemModifiedAppearance);
-	}
-
-	public itemDisplayInfo() {
-		return this.getLoadedDataOrRead(DbcFiles.itemDisplayInfo, this._itemDisplayInfo, dbcFields.itemDisplayInfo);
+		return this.read<IItemModifiedAppearanceDbc>(DbcFiles.itemModifiedAppearance, dbcFields.itemModifiedAppearance);
 	}
 
 	public mount() {

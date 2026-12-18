@@ -9,28 +9,27 @@
 	},
 	"loadDbcs": true,
 	"hideGameMasters": true,
-	"transmogModule": false,
-	"useZamCdn": false,
+	"useZamCdn": true,
 	"realms": [
 		{
-			"name": "AzerothCore",
+			"name": "Cataclysm",
 			"realmId": 1,
-			"authDatabase": "acore_auth",
+			"authDatabase": "auth",
 			"charactersDatabase": {
 				"host": "localhost",
 				"port": 3306,
-				"user": "acore",
-				"password": "acore",
-				"database": "acore_characters"
+				"user": "trinity",
+				"password": "trinity",
+				"database": "characters"
 			}
 		}
 	],
 	"worldDatabase": {
 		"host": "localhost",
 		"port": 3306,
-		"user": "acore",
-		"password": "acore",
-		"database": "acore_world"
+		"user": "trinity",
+		"password": "trinity",
+		"database": "world"
 	},
 	"dbQueryTimeout": 10000
 }

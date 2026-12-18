@@ -69,7 +69,7 @@ export class Armory {
 		if (this.config.loadDbcs) {
 			await this.dbc.loadAllFiles();
 		}
-		await this.characterCustomization.loadData();
+		await this.characterCustomization.loadData(this.logger);
 
 		this.logger.info("Connecting to databases...");
 		this.worldDb = createPool(this.config.worldDatabase);
@@ -211,23 +211,23 @@ export class Armory {
 		return this.config.realms.find((r) => r.name.toLowerCase() === realm.toLowerCase());
 	}
 
-	public async getDatabaseCharset(realm: string): Promise<string> {
+	/** Returns the character set of a column, used to pick a case-insensitive collation when searching it */
+	public async getDatabaseCharset(realm: string, table = "characters", column = "name"): Promise<string> {
 		const db = this.getCharactersDb(realm);
+		const key = `${realm}.${table}.${column}`;
 
-		if (!(realm in this.charsetCache)) {
+		if (!(key in this.charsetCache)) {
 			const [rows] = await db.query({
 				sql: `
-					SELECT CCSA.character_set_name AS charset FROM information_schema.\`TABLES\` T,
-					information_schema.\`COLLATION_CHARACTER_SET_APPLICABILITY\` CCSA
-					WHERE CCSA.collation_name = T.table_collation
-					AND T.table_schema = "${(await db.getConnection()).config.database}"
-					AND T.table_name = "characters"
+					SELECT CHARACTER_SET_NAME AS charset FROM information_schema.\`COLUMNS\`
+					WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?
 				`,
+				values: [table, column],
 				timeout: this.config.dbQueryTimeout,
 			});
-			this.charsetCache[realm] = rows[0].charset;
+			this.charsetCache[key] = rows[0]?.charset ?? "utf8mb4";
 		}
-		return this.charsetCache[realm];
+		return this.charsetCache[key];
 	}
 
 	public gc(): void {

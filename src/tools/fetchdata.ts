@@ -11,9 +11,11 @@ import * as cliProgress from "cli-progress";
 import fetch, { Response } from "node-fetch";
 import promisepool = require("@supercharge/promise-pool");
 
-import { DbcManager, IItemAppearanceDbc, IItemModifiedAppearanceDbc, IMountDbc, IMountXDisplayDbc } from "../armory/data/DbcReader";
+import { DbcManager, IMountDbc, IMountXDisplayDbc } from "../armory/data/DbcReader";
+import { ChrModels } from "../armory/data/CharacterCustomization";
+import { getItemMetaPath, ModelViewerBaseUrl } from "./buildappearances";
 
-const baseUrl = "https://wow.zamimg.com/modelviewer/live";
+const baseUrl = ModelViewerBaseUrl;
 
 const globAsync = (pattern: string, options?: glob.IOptions) => {
 	return new Promise<string[]>((res, rej) => {
@@ -87,15 +89,9 @@ class HttpRequestError extends Error {
 }
 
 let dbc: DbcManager;
-let dbcItemAppearanceById: { [key: number]: IItemAppearanceDbc };
-let dbcItemModifiedAppearanceByItemId: { [key: number]: IItemModifiedAppearanceDbc };
 let dbcMountBySourceSpellId: { [key: number]: IMountDbc };
 let dbcMountDisplayByMountId: { [key: number]: IMountXDisplayDbc };
 
-const classIdArmor = 4;
-const classIdWeapon = 2;
-const invTypeShield = 14;
-const invTypeOffHand = 23;
 const spellMechanicMounted = 21;
 
 const modelsDownloadQueue = new Set<number>();
@@ -131,7 +127,7 @@ async function download(dir: string, file: string): Promise<string | unknown> {
 
 function queueTexturesAndModels(item): void {
 	if (item.TextureFiles !== null) {
-		for (const file in Object.values(item.TextureFiles)) {
+		for (const file of Object.values(item.TextureFiles).flat()) {
 			if (file["FileDataId"] !== 0) {
 				texturesDownloadQueue.add(file["FileDataId"]);
 			}
@@ -168,19 +164,17 @@ function queueTexturesAndModels(item): void {
 }
 
 async function downloadRaces(): Promise<void> {
-	const races = ["human", "nightelf", "dwarf", "gnome", "draenei", "orc", "troll", "tauren", "bloodelf", "scourge"];
-	const genders = ["male", "female"];
-	const raceGenderCombo = races.map((race) => [race + genders[0], race + genders[1]]).flat();
+	const chrModelIds = Object.values(ChrModels).flat();
 
-	const progress = new Progress("Downloading races data...", raceGenderCombo.length);
+	const progress = new Progress("Downloading races data...", chrModelIds.length);
 
-	await promisepool.PromisePool.for(raceGenderCombo)
+	await promisepool.PromisePool.for(chrModelIds)
 		.withConcurrency(4)
-		.process(async (race) => {
-			const characterJson = await download("meta/character", `${race}.json`);
+		.process(async (chrModelId) => {
+			const characterJson = await download("meta/character", `${chrModelId}.json`);
 			modelsDownloadQueue.add(characterJson["Model"]);
 
-			const customizationJson = await download("meta/charactercustomization2", `${characterJson["Race"]}_${characterJson["Gender"]}.json`);
+			const customizationJson = await download("meta/charactercustomization", `${chrModelId}.json`);
 			for (const option of customizationJson["Options"]) {
 				for (const choice of option.Choices) {
 					for (const element of choice.Elements) {
@@ -198,7 +192,7 @@ async function downloadRaces(): Promise<void> {
 				}
 			}
 
-			const textureFiles = Object.values(customizationJson["TextureFiles"]).flat();
+			const textureFiles = Object.values(customizationJson["TextureFiles"] ?? {}).flat();
 			for (const file of textureFiles) {
 				texturesDownloadQueue.add(file["FileDataId"]);
 			}
@@ -209,68 +203,25 @@ async function downloadRaces(): Promise<void> {
 	progress.stop();
 }
 
-async function downloadArmors(): Promise<void> {
-	const rows = await dbc
-		.item()
-		.filter((row) => row.classId === classIdArmor)
-		.toArray();
+async function downloadItems(): Promise<void> {
+	const rows = await dbc.itemModelDisplay().toArray();
+	const files = Array.from(new Set(rows.map((row) => `${getItemMetaPath(row.inventoryType)}/${row.displayId}`)));
 
-	const progress = new Progress("Downloading armor data...", rows.length);
+	const progress = new Progress("Downloading item data...", files.length);
 
-	await promisepool.PromisePool.for(rows)
+	await promisepool.PromisePool.for(files)
 		.withConcurrency(50)
-		.process(async (row) => {
-			const modifiedAppearance = dbcItemModifiedAppearanceByItemId[row.id];
-			if (modifiedAppearance === undefined) {
-				progress.increment();
-				return;
-			}
-			const appearance = dbcItemAppearanceById[modifiedAppearance.itemAppearanceId];
-			const metaPath = [invTypeShield, invTypeOffHand].includes(row.inventoryType) ? "item" : `armor/${row.inventoryType}`;
+		.process(async (file) => {
+			const dir = path.dirname(file);
 			try {
-				const itemJson = await download(`meta/${metaPath}`, `${appearance.itemDisplayInfoId}.json`);
+				const itemJson = await download(dir, `${path.basename(file)}.json`);
 				queueTexturesAndModels(itemJson);
-				progress.increment();
 			} catch (err) {
-				if (err instanceof HttpRequestError && err.response.status === 404) {
-					progress.increment();
-					return;
+				if (!(err instanceof HttpRequestError && err.response.status === 404)) {
+					throw err;
 				}
-				throw err;
 			}
-		});
-
-	progress.stop();
-}
-
-async function downloadWeapons(): Promise<void> {
-	const rows = await dbc
-		.item()
-		.filter((row) => row.classId === classIdWeapon)
-		.toArray();
-
-	const progress = new Progress("Downloading weapon data...", rows.length);
-
-	await promisepool.PromisePool.for(rows)
-		.withConcurrency(50)
-		.process(async (row) => {
-			const modifiedAppearance = dbcItemModifiedAppearanceByItemId[row.id];
-			if (modifiedAppearance === undefined) {
-				progress.increment();
-				return;
-			}
-			const appearance = dbcItemAppearanceById[modifiedAppearance.itemAppearanceId];
-			try {
-				const itemJson = await download("meta/item", `${appearance.itemDisplayInfoId}.json`);
-				queueTexturesAndModels(itemJson);
-				progress.increment();
-			} catch (err) {
-				if (err instanceof HttpRequestError && err.response.status === 404) {
-					progress.increment();
-					return;
-				}
-				throw err;
-			}
+			progress.increment();
 		});
 
 	progress.stop();
@@ -281,16 +232,6 @@ async function readDbcData(): Promise<void> {
 
 	dbc = new DbcManager();
 	await dbc.loadAllFiles();
-
-	dbcItemAppearanceById = {};
-	for await (const row of dbc.itemAppearance()) {
-		dbcItemAppearanceById[row.id] = row;
-	}
-
-	dbcItemModifiedAppearanceByItemId = {};
-	for await (const row of dbc.itemModifiedAppearance()) {
-		dbcItemModifiedAppearanceByItemId[row.itemId] = row;
-	}
 
 	dbcMountBySourceSpellId = {};
 	for await (const row of dbc.mount()) {
@@ -322,8 +263,16 @@ async function downloadMounts(): Promise<void> {
 			}
 
 			const display = dbcMountDisplayByMountId[mount.id];
-			const json = await download("meta/npc", `${display.creatureDisplayInfoId}.json`);
-			queueTexturesAndModels(json);
+			if (display !== undefined) {
+				try {
+					const json = await download("meta/npc", `${display.creatureDisplayInfoId}.json`);
+					queueTexturesAndModels(json);
+				} catch (err) {
+					if (!(err instanceof HttpRequestError && err.response.status === 404)) {
+						throw err;
+					}
+				}
+			}
 
 			progress.increment();
 		});
@@ -417,8 +366,7 @@ async function main(): Promise<void> {
 
 	await readDbcData();
 	await downloadRaces(); // Download info for all races
-	await downloadArmors(); // Download info for all armors
-	await downloadWeapons(); // Download info for all weapons
+	await downloadItems(); // Download info for all armors and weapons
 	await downloadMounts(); // Download info for all mounts
 	await downloadModels(); // Download all queued models
 	await parseModels(); // Read model files to find texture references

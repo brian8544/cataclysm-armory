@@ -31,13 +31,12 @@ export class Config {
 	public iframeMode: IIframeModeConfig;
 	public loadDbcs: boolean;
 	public hideGameMasters: boolean;
-	public transmogModule: boolean;
 	public useZamCdn: boolean;
 	public realms: IRealmConfig[];
 	public worldDatabase: IDatabaseConfig;
 	public dbQueryTimeout: number;
 
-	private static envPrefix = "ACORE_ARMORY";
+	private static envPrefix = "CATA_ARMORY";
 	private static checkedMissingField = false;
 
 	public static async load(logger: winston.Logger): Promise<Config> {
